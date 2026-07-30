@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Буын Маркет - Сөз Құрастыру</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f1f5f9;
+            color: #0f172a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        .market-card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 650px;
+            padding: 25px;
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+            border: 4px solid #cbd5e1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 900;
+            color: #1e293b;
+        }
+
+        /* СУРЕТ АЛАҢЫ */
+        .image-container {
+            width: 100%;
+            height: 250px;
+            border-radius: 20px;
+            overflow: hidden;
+            background: #e2e8f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 3px solid #94a3b8;
+        }
+
+        .image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* ҰЯШЫҚТАР (Бала жинаған буындар) */
+        .answer-box {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            min-height: 75px;
+            align-items: center;
+            background: #f8fafc;
+            border: 3px dashed #cbd5e1;
+            border-radius: 16px;
+            padding: 10px;
+        }
+
+        .syllable-slot {
+            min-width: 80px;
+            height: 60px;
+            background: #2563eb;
+            color: white;
+            font-size: 32px;
+            font-weight: 900;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            animation: popIn 0.2s ease-out;
+        }
+
+        /* ТАНДАУ БУЫНДАРЫ */
+        .syllable-options {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            min-height: 60px;
+        }
+
+        .syllable-btn {
+            background: #059669;
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            font-size: 28px;
+            font-weight: 900;
+            border-radius: 16px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #047857;
+            transition: transform 0.1s;
+            flex: 1 1 30%;
+            max-width: 150px;
+        }
+
+        .syllable-btn:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        .syllable-btn:disabled {
+            background: #cbd5e1;
+            box-shadow: none;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        /* ТӨМЕНГІ БАТЫРМАЛАР */
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+        }
+
+        .action-btn {
+            background: #dc2626;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 18px;
+            font-weight: 800;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .next-btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 18px;
+            font-weight: 800;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .next-btn:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        .score {
+            font-size: 20px;
+            font-weight: 900;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="market-card">
+        <h1>🛒 Буын Маркет</h1>
+
+        <!-- Сурет контейнері -->
+        <div class="image-container" id="imageBox"></div>
+
+        <!-- Бала жинайтын ұяшық -->
+        <div class="answer-box" id="answerBox"></div>
+
+        <!-- Таңдау буындары -->
+        <div class="syllable-options" id="optionsBox"></div>
+
+        <!-- Навигация -->
+        <div class="controls">
+            <button class="action-btn" onclick="clearAnswer()">Өшіру 🔄</button>
+            <div class="score" id="scoreText">1 / 10</div>
+            <button class="next-btn" id="nextBtn" onclick="nextWord()" disabled>Келесі ➔</button>
+        </div>
+    </div>
+
+    <script>
+        // ТҮЗЕТІЛГЕН ТУРА СУРЕТТЕР (Unsplash)
+        const wordList = [
+            { word: 'КІТАП', syllables: ['КІ', 'ТАП'], options: ['КІ', 'ТАП', 'КӨ', 'ТІ'], img: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600&auto=format&fit=crop&q=80' },
+            { word: 'БАЛЫҚ', syllables: ['БА', 'ЛЫҚ'], options: ['БА', 'ЛЫҚ', 'МА', 'ТА'], img: 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?w=600&auto=format&fit=crop&q=80' },
+            { word: 'МЫСЫҚ', syllables: ['МЫ', 'СЫҚ'], options: ['МЫ', 'СЫҚ', 'ПЫ', 'ҚО'], img: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=600&auto=format&fit=crop&q=80' },
+            // ТҮЗЕТІЛДІ: Қаламның жұмыс істейтін суреті
+            { word: 'ҚАЛАМ', syllables: ['ҚА', 'ЛАМ'], options: ['ҚА', 'ЛАМ', 'БА', 'СА'], img: 'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=600&auto=format&fit=crop&q=80' },
+            { word: 'АЛМА', syllables: ['АЛ', 'МА'], options: ['АЛ', 'МА', 'ОЛ', 'НА'], img: 'https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=600&auto=format&fit=crop&q=80' },
+            { word: 'ДОП', syllables: ['ДОП'], options: ['ДОП', 'ТОП', 'КӨП'], img: 'https://images.unsplash.com/photo-1614632537190-23e4146777db?w=600&auto=format&fit=crop&q=80' },
+            { word: 'АҒАШ', syllables: ['А', 'ҒАШ'], options: ['А', 'ҒАШ', 'Ә', 'ҚАШ'], img: 'https://images.unsplash.com/photo-1513836279014-a89f7a76ae86?w=600&auto=format&fit=crop&q=80' },
+            // ТҮЗЕТІЛДІ: Кеменің суреті
+            { word: 'КЕМЕ', syllables: ['КЕ', 'МЕ'], options: ['КЕ', 'МЕ', 'ШЕ', 'БЕ'], img: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=600&auto=format&fit=crop&q=80' },
+            { word: 'ТҮЛКІ', syllables: ['ТҮЛ', 'КІ'], options: ['ТҮЛ', 'КІ', 'БҮЛ', 'ТІ'], img: 'https://images.unsplash.com/photo-1474511320723-9a56873867b5?w=600&auto=format&fit=crop&q=80' },
+            // ТҮЗЕТІЛДІ: Сағаттың суреті
+            { word: 'САҒАТ', syllables: ['СА', 'ҒАТ'], options: ['СА', 'ҒАТ', 'МА', 'БАТ'], img: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&auto=format&fit=crop&q=80' }
+        ];
+
+        let currentWordIndex = 0;
+        let selectedSyllables = [];
+        let synth = window.speechSynthesis;
+        let repeatTimer = null;
+
+        const imageBox = document.getElementById('imageBox');
+        const answerBox = document.getElementById('answerBox');
+        const optionsBox = document.getElementById('optionsBox');
+        const scoreText = document.getElementById('scoreText');
+        const nextBtn = document.getElementById('nextBtn');
+
+        function initLevel() {
+            stopRepeatTimer();
+            selectedSyllables = [];
+            answerBox.innerHTML = '';
+            optionsBox.innerHTML = '';
+            nextBtn.disabled = true;
+
+            const data = wordList[currentWordIndex];
+            imageBox.innerHTML = `<img src="${data.img}" alt="${data.word}" />`;
+            scoreText.innerText = `${currentWordIndex + 1} / ${wordList.length}`;
+
+            data.options.forEach((syl, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'syllable-btn';
+                btn.innerText = syl;
+                btn.id = `btn-${index}`;
+                btn.onclick = () => selectSyllable(syl, index);
+                optionsBox.appendChild(btn);
+            });
+        }
+
+        function selectSyllable(syl, btnIndex) {
+            stopRepeatTimer();
+
+            selectedSyllables.push(syl);
+            document.getElementById(`btn-${btnIndex}`).disabled = true;
+            renderAnswer();
+
+            const data = wordList[currentWordIndex];
+            const isFinished = selectedSyllables.length === data.syllables.length;
+
+            speakText(syl, () => {
+                if (isFinished) {
+                    processWordCompletion();
+                } else {
+                    startRepeatTimer(syl);
+                }
+            });
+        }
+
+        function startRepeatTimer(syl) {
+            stopRepeatTimer();
+            repeatTimer = setInterval(() => {
+                speakText(syl);
+            }, 2000);
+        }
+
+        function stopRepeatTimer() {
+            if (repeatTimer) {
+                clearInterval(repeatTimer);
+                repeatTimer = null;
+            }
+        }
+
+        function processWordCompletion() {
+            stopRepeatTimer();
+            disableAllOptionButtons(true);
+
+            const data = wordList[currentWordIndex];
+            const currentFullWord = selectedSyllables.join('');
+
+            speakText(currentFullWord, () => {
+                setTimeout(() => {
+                    if (currentFullWord === data.word) {
+                        speakText(`Жарайсың! Бұл - ${data.word}`);
+                        nextBtn.disabled = false;
+                    } else {
+                        speakText("Қайта байқап көр");
+                        setTimeout(() => {
+                            clearAnswer();
+                        }, 1500);
+                    }
+                }, 2000);
+            });
+        }
+
+        function disableAllOptionButtons(disable) {
+            const buttons = optionsBox.querySelectorAll('.syllable-btn');
+            buttons.forEach(btn => btn.disabled = disable);
+        }
+
+        function renderAnswer() {
+            answerBox.innerHTML = '';
+            selectedSyllables.forEach(syl => {
+                const slot = document.createElement('div');
+                slot.className = 'syllable-slot';
+                slot.innerText = syl;
+                answerBox.appendChild(slot);
+            });
+        }
+
+        function clearAnswer() {
+            stopRepeatTimer();
+            selectedSyllables.forEach(syl => {
+                const btn = Array.from(optionsBox.children).find(b => b.innerText === syl && b.disabled);
+                if (btn) btn.disabled = false;
+            });
+            selectedSyllables = [];
+            renderAnswer();
+            disableAllOptionButtons(false);
+            nextBtn.disabled = true;
+        }
+
+        function speakText(text, onEndCallback = null) {
+            if (!synth) return;
+            synth.cancel();
+            let utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'kk-KZ';
+            utter.rate = 0.85;
+            utter.pitch = 1.1;
+
+            if (onEndCallback) {
+                utter.onend = onEndCallback;
+            }
+
+            synth.speak(utter);
+        }
+
+        function nextWord() {
+            if (currentWordIndex < wordList.length - 1) {
+                currentWordIndex++;
+                initLevel();
+            } else {
+                stopRepeatTimer();
+                speakText("Алақай! Барлық сөздерді жинап шықтың!");
+                alert("Ойын аяқталды! Тамаша!");
+            }
+        }
+
+        initLevel();
+    </script>
+</body>
+</html>
